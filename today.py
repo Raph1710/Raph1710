@@ -2,6 +2,7 @@ import datetime
 from dateutil import relativedelta
 import requests
 import os
+import sys
 import time
 import hashlib
 
@@ -14,10 +15,11 @@ except ImportError:
 # Fine-grained personal access token with All Repositories access:
 # Account permissions: read:Followers, read:Starring, read:Watching
 # Repository permissions: read:Commit statuses, read:Contents, read:Issues, read:Metadata, read:Pull Requests
-ACCESS_TOKEN = os.environ.get('ACCESS_TOKEN', '')
-USER_NAME = os.environ.get('USER_NAME', 'Raph1710')
+ACCESS_TOKEN = os.environ.get('ACCESS_TOKEN', '').strip()
+# An unset GitHub secret is passed through as '' rather than missing, so fall back on empty too.
+USER_NAME = os.environ.get('USER_NAME', '').strip() or 'Raph1710'
 
-HEADERS = {'authorization': f'token {ACCESS_TOKEN}'} if ACCESS_TOKEN else {}
+HEADERS = {'Authorization': f'bearer {ACCESS_TOKEN}'}
 QUERY_COUNT = {'user_getter': 0, 'follower_getter': 0, 'graph_repos_stars': 0, 'recursive_loc': 0, 'loc_query': 0}
 
 # EDIT ME: the date you started coding professionally / seriously.
@@ -453,6 +455,11 @@ if __name__ == '__main__':
     Raphael D'Almeida — dynamic GitHub profile card
     Adapted from Andrew Grant's (Andrew6rant) profile generator: https://github.com/Andrew6rant/Andrew6rant
     """
+    if not ACCESS_TOKEN:
+        sys.exit('ACCESS_TOKEN is not set. Add it as a repository secret under '
+                 'Settings -> Secrets and variables -> Actions -> Secrets (see SETUP.md). '
+                 'The GitHub GraphQL API rejects unauthenticated requests.')
+
     print('Calculation times:')
     user_data, user_time = perf_counter(user_getter, USER_NAME)
     OWNER_ID, acc_date = user_data

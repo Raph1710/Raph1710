@@ -66,5 +66,9 @@ hand-edit those, your edits will be replaced on the next Action run.
 
 - First run will be slower (no cache yet) since it walks every repo's commit history to
   count lines of code. Subsequent runs only re-scan repos where the commit count changed.
-- If a run fails with a 403, GitHub's abuse-detection rate limit was hit — it'll succeed
-  on the next scheduled run.
+- If a run fails with `ACCESS_TOKEN is not set`, or with a 403 saying "API rate limit exceeded
+  for <IP> … Authenticated requests get a higher rate limit", the token isn't reaching the
+  script: check that `ACCESS_TOKEN` exists under **Settings → Secrets and variables → Actions →
+  Secrets** (not Variables), is spelled exactly, and hasn't expired.
+- If a run fails with a 403 mentioning secondary/abuse rate limits while authenticated, GitHub's
+  abuse-detection limit was hit — it'll succeed on the next scheduled run.
