@@ -39,6 +39,16 @@ def coding_duration(start_date):
         diff.days, 'day' + format_plural(diff.days))
 
 
+def dig(obj, *keys):
+    """
+    Walks nested dicts from the GraphQL response, treating missing keys and JSON nulls alike.
+    GitHub returns null nodes for repositories the token cannot fully read.
+    """
+    for key in keys:
+        obj = obj.get(key) if isinstance(obj, dict) else None
+    return obj if obj is not None else {}
+
+
 def format_plural(unit):
     """
     Returns a properly formatted number
@@ -89,12 +99,12 @@ def graph_repos_stars(count_type, owner_affiliation, cursor=None, edges=None):
     }'''
     variables = {'owner_affiliation': owner_affiliation, 'login': USER_NAME, 'cursor': cursor}
     request = simple_request(graph_repos_stars.__name__, query, variables)
-    res_data = request.json().get('data', {}).get('user', {}).get('repositories', {})
+    res_data = dig(request.json(), 'data', 'user', 'repositories')
     if count_type == 'repos':
         return res_data.get('totalCount', 0)
     elif count_type == 'stars':
         edges += res_data.get('edges', [])
-        page_info = res_data.get('pageInfo', {})
+        page_info = dig(res_data, 'pageInfo')
         if page_info.get('hasNextPage'):
             return graph_repos_stars(count_type, owner_affiliation, page_info.get('endCursor'), edges)
         return stars_counter(edges)
@@ -140,7 +150,7 @@ def recursive_loc(owner, repo_name, data, cache_comment, addition_total=0, delet
     variables = {'repo_name': repo_name, 'owner': owner, 'cursor': cursor}
     request = requests.post('https://api.github.com/graphql', json={'query': query, 'variables': variables}, headers=HEADERS)
     if request.status_code == 200:
-        repo_data = request.json().get('data', {}).get('repository', {})
+        repo_data = dig(request.json(), 'data', 'repository')
         branch_ref = repo_data.get('defaultBranchRef') if repo_data else None
         if branch_ref and branch_ref.get('target') and branch_ref['target'].get('history'):
             return loc_counter_one_repo(owner, repo_name, data, cache_comment, branch_ref['target']['history'], addition_total, deletion_total, my_commits)
@@ -160,7 +170,7 @@ def loc_counter_one_repo(owner, repo_name, data, cache_comment, history, additio
     """
     edges = history.get('edges', [])
     for node in edges:
-        commit_node = node.get('node', {})
+        commit_node = dig(node, 'node')
         author = commit_node.get('author')
         user_obj = author.get('user') if author else None
         if user_obj and user_obj == OWNER_ID:
@@ -168,7 +178,7 @@ def loc_counter_one_repo(owner, repo_name, data, cache_comment, history, additio
             addition_total += commit_node.get('additions', 0)
             deletion_total += commit_node.get('deletions', 0)
 
-    page_info = history.get('pageInfo', {})
+    page_info = dig(history, 'pageInfo')
     if not edges or not page_info.get('hasNextPage'):
         return addition_total, deletion_total, my_commits
     else:
@@ -212,9 +222,9 @@ def loc_query(owner_affiliation, comment_size=0, force_cache=False, cursor=None,
     }'''
     variables = {'owner_affiliation': owner_affiliation, 'login': USER_NAME, 'cursor': cursor}
     request = simple_request(loc_query.__name__, query, variables)
-    res_data = request.json().get('data', {}).get('user', {}).get('repositories', {})
+    res_data = dig(request.json(), 'data', 'user', 'repositories')
     edges += res_data.get('edges', [])
-    page_info = res_data.get('pageInfo', {})
+    page_info = dig(res_data, 'pageInfo')
     if page_info.get('hasNextPage'):
         return loc_query(owner_affiliation, comment_size, force_cache, page_info.get('endCursor'), edges)
     else:
@@ -249,7 +259,7 @@ def cache_builder(edges, comment_size, force_cache, loc_add=0, loc_del=0):
     cache_comment = data[:comment_size]
     data = data[comment_size:]
     for index in range(len(edges)):
-        repo_node = edges[index].get('node', {})
+        repo_node = dig(edges[index], 'node')
         name_with_owner = repo_node.get('nameWithOwner', '')
         repo_hash = hashlib.sha256(name_with_owner.encode('utf-8')).hexdigest()
 
@@ -300,7 +310,7 @@ def flush_cache(edges, filename, comment_size):
     with open(filename, 'w') as f:
         f.writelines(data)
         for node in edges:
-            name = node.get('node', {}).get('nameWithOwner', '')
+            name = dig(node, 'node').get('nameWithOwner') or ''
             f.write(hashlib.sha256(name.encode('utf-8')).hexdigest() + ' 0 0 0 0\n')
 
 
@@ -323,8 +333,7 @@ def stars_counter(data):
     """
     total_stars = 0
     for node in data:
-        stargazers = node.get('node', {}).get('stargazers', {})
-        total_stars += stargazers.get('totalCount', 0)
+        total_stars += dig(node, 'node', 'stargazers').get('totalCount') or 0
     return total_stars
 
 
@@ -404,7 +413,7 @@ def user_getter(username):
     }'''
     variables = {'login': username}
     request = simple_request(user_getter.__name__, query, variables)
-    user_res = request.json().get('data', {}).get('user', {})
+    user_res = dig(request.json(), 'data', 'user')
     return {'id': user_res.get('id')}, user_res.get('createdAt')
 
 
