@@ -21,7 +21,7 @@ text, tspan {white-space: pre;}
 <text x="740" y="38" fill="#24292f">
 <tspan x="740" y="38">raphael@dalmeida</tspan> -—————————————————————————————————————————————————————————————————————————————————————————————————————————————-—-
 <tspan x="740" y="63" class="cc">. </tspan><tspan class="key">Role</tspan>:<tspan class="cc"> ................................ </tspan><tspan class="value">Full-Stack Engineer</tspan>
-<tspan x="740" y="88" class="cc">. </tspan><tspan class="key">Coding Since</tspan>:<tspan class="cc" id="age_data_dots"></tspan><tspan class="value" id="age_data">4 years, 11 months, 20 days</tspan>
+<tspan x="740" y="88" class="cc">. </tspan><tspan class="key">Coding Since</tspan>:<tspan class="cc" id="age_data_dots"></tspan><tspan class="value" id="age_data">4 years, 11 months, 21 days</tspan>
 <tspan x="740" y="113" class="cc">. </tspan><tspan class="key">Education</tspan>:<tspan class="cc"> ............... </tspan><tspan class="value">B.Tech CS (Software Product Engineering)</tspan>
 <tspan x="740" y="138" class="cc">. </tspan><tspan class="key">Focus</tspan>:<tspan class="cc"> ..................... </tspan><tspan class="value">AI systems, scalable backend architecture</tspan>
 <tspan x="740" y="163" class="cc">. </tspan><tspan class="key">IDE</tspan>:<tspan class="cc"> ........................ </tspan><tspan class="value">VS Code, IntelliJ IDEA</tspan>
